@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avaliação de Revisão</title>
+<meta name="claude:search" content="Avaliação de revisão interativa para a unidade curricular Estruturas de Computadores. O aluno informa o nome, responde 40 itens de múltipla escolha com contexto, comando e quatro alternativas, navega por um painel de itens e marca questões para revisar. Ao finalizar, vê a porcentagem de acerto, a nota em pontos, o desempenho por tema e o gabarito comentado.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sereno, institucional, de sala de prova — sem distrações.
+   IDEA: o caderno de prova digital: cabeçalho institucional, um item por tela, painel de itens.
+   PICTURE: o próprio item (contexto, comando, alternativas) é a peça central; no fim, o medidor de % grande.
+   COLOUR and TYPE: azul institucional #0B3C7D dominante, branco, acento laranja para "revisar"; Red Hat Display + Red Hat Text.
+   LAYOUT: barra superior fixa com progresso; item à esquerda, painel de navegação à direita; empilha abaixo de 860px. */
+:root{color-scheme:light dark;--bg:light-dark(#eef2f7,#0b1220);--card:light-dark(#fff,#131c2e);--ink:light-dark(#0f1b2d,#e6ecf5);--mut:light-dark(#5a6b82,#93a3ba);--line:light-dark(#d4dce7,#26324a);--pri:light-dark(#0B3C7D,#5b8fe0);--priS:light-dark(#e3ecf8,#1a2a47);--acc:#e8820c;--ok:light-dark(#137a3e,#4cc98a);--okS:light-dark(#e4f5ea,#123222);--bad:light-dark(#b42318,#ff7b6e);--badS:light-dark(#fdeceb,#3a1716)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.hid{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:#0B3C7D;color:#fff;position:sticky;top:0;z-index:5}
+.top .in{max-width:1240px;margin:auto;padding:10px max(4vw,16px);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.brand{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:800;font-size:15px}
+.brand small{display:block;font:500 13px "Red Hat Text",system-ui,sans-serif;opacity:.8}
+.meta{margin-left:auto;display:flex;gap:16px;align-items:center;font-size:14px;flex-wrap:wrap}
+.meta b{font-variant-numeric:tabular-nums}
+.bar{height:5px;background:rgba(255,255,255,.18)}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+</style>
+<header class="top"><div class="in">
+ <div class="brand">Firjan SENAI Sapucaí – DIGITECH<small>Estruturas de Computadores • Técnico em Redes de Computadores</small></div>
+ <div class="meta" id="meta"></div>
+</div><div class="bar"><i id="bar"></i></div></header>
+
+<style>
+.wrap{max-width:1240px;margin:auto;padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,34px)}
+.intro{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px}
+.intro h1{font-size:clamp(30px,4.4vw,46px);font-weight:800;color:var(--pri);margin-bottom:10px}
+.lead{color:var(--mut);font-size:17px;max-width:62ch}
+.rules{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.rules li{padding-left:28px;position:relative}
+.rules li::before{content:"";position:absolute;left:4px;top:.55em;width:10px;height:10px;border-radius:3px;background:var(--pri)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}
+.facts div{background:var(--priS);border-radius:10px;padding:12px}
+.facts b{display:block;font:800 26px "Red Hat Display",system-ui,sans-serif;color:var(--pri)}
+.facts span{font-size:13px;color:var(--mut)}
+form label.f{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+input[type=text]{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.btn{border:0;border-radius:10px;padding:12px 20px;min-height:44px;font-weight:700;background:var(--pri);color:#fff}
+.btn.sec{background:transparent;color:var(--pri);border:1.5px solid var(--pri)}
+.btn.acc{background:var(--acc);color:#1b1000}
+.btn:disabled{opacity:.4;cursor:default}
+.sit{margin-top:18px;border-left:4px solid var(--acc);background:var(--bg);padding:12px 16px;border-radius:0 10px 10px 0;font-size:15px}
+.err{color:var(--bad);font-size:14px;min-height:1.4em;margin:6px 0 0}
+@media(max-width:860px){.intro{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="wrap">
+<section id="vIntro" class="intro">
+ <div class="card">
+  <h1>Avaliação de Revisão</h1>
+  <p class="lead">Prova objetiva sobre história da computação, hardware, software, sistemas operacionais e componentes do computador.</p>
+  <ul class="rules">
+   <li>Cada item traz um <b>contexto</b> do mundo do trabalho, um <b>comando</b> e <b>quatro alternativas</b> — apenas uma é correta.</li>
+   <li>Navegue livremente pelo painel de itens e use <b>Marcar para revisão</b> nos itens em que tiver dúvida.</li>
+   <li>Ao finalizar, você verá sua <b>porcentagem de acerto</b>, a nota e o gabarito comentado.</li>
+   <li>Após finalizar, as respostas não podem ser alteradas.</li>
+  </ul>
+  <div class="facts"><div><b>40</b><span>itens</span></div><div><b>100</b><span>pontos (2,5 por item)</span></div><div><b>A–D</b><span>alternativas</span></div></div>
+  <div class="sit"><b>Situação de aprendizagem.</b> Você é técnico(a) de suporte júnior na ConectaRio Soluções, empresa fictícia de manutenção de computadores e redes que atende escolas e indústrias do Rio de Janeiro.</div>
+ </div>
+ <form class="card" id="fStart">
+  <h2 style="font-size:24px">Identificação</h2>
+  <label class="f" for="nome">Nome completo</label>
+  <input type="text" id="nome" autocomplete="name" required>
+  <p class="err" id="err"></p>
+  <button class="btn" style="width:100%;margin-top:6px">Iniciar avaliação</button>
+  <p style="font-size:13px;color:var(--mut);margin:14px 0 0">Instrutor: Prof. Deilson Aquino • Unidade Curricular: Estruturas de Computadores (52 h)</p>
+ </form>
+</section>
+
+<style>
+.exam{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
+.ihead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.ihead h2{font-size:clamp(24px,3vw,32px);color:var(--pri)}
+.tag{background:var(--priS);color:var(--pri);font-weight:700;font-size:13px;padding:5px 12px;border-radius:99px}
+.ctx{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-size:16px}
+.ctx b{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.cmd{font-weight:700;font-size:17px;margin:18px 0 12px}
+.alts{display:grid;gap:10px}
+.alt{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;min-height:44px}
+.alt input{position:absolute;opacity:0}
+.alt .l{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--pri);display:grid;place-items:center;font-weight:800;color:var(--pri)}
+.alt:hover{background:var(--priS)}
+.alt.on{border-color:var(--pri);background:var(--priS)}.alt.on .l{background:var(--pri);color:#fff}
+.nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px;align-items:center}
+.nav .sp{flex:1}
+.mk.on{background:var(--acc);color:#1b1000;border-color:var(--acc)}
+.side h3{font-size:17px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.grid button{min-height:44px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700;position:relative;font-variant-numeric:tabular-nums}
+.grid button.ans{background:var(--pri);color:#fff;border-color:var(--pri)}
+.grid button.rev::after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.grid button.cur{outline:3px solid var(--acc);outline-offset:1px}
+.leg{display:grid;gap:6px;font-size:13px;color:var(--mut);margin:14px 0}
+.leg span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;vertical-align:-1px;border:1.5px solid var(--line)}
+.leg .a::before{background:var(--pri);border-color:var(--pri)}.leg .r::before{background:var(--acc);border-color:var(--acc);border-radius:50%}
+@media(max-width:860px){.exam{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@media(max-width:420px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+</style>
+<section id="vExam" class="exam hid">
+ <article class="card" id="item"></article>
+ <aside class="card side">
+  <h3>Painel de itens</h3>
+  <div class="grid" id="grid"></div>
+  <div class="leg"><span class="a">Respondido</span><span>Não respondido</span><span class="r">Marcado para revisão</span></div>
+  <button class="btn acc" style="width:100%" id="bFin">Finalizar avaliação</button>
+ </aside>
+</section>
+
+<style>
+.res{display:grid;gap:22px}
+.score{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(18px,4vw,48px);align-items:center}
+.ring{width:clamp(170px,26vw,230px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--line) 0)}
+.ring div{width:78%;aspect-ratio:1;border-radius:50%;background:var(--card);display:grid;place-items:center;text-align:center}
+.ring b{font:800 clamp(40px,6vw,56px)/1 "Red Hat Display",system-ui,sans-serif;color:var(--c)}
+.ring span{font-size:13px;color:var(--mut)}
+.score h1{font-size:clamp(28px,4vw,42px);color:var(--pri)}
+.kpi{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.kpi div{background:var(--bg);border-radius:10px;padding:10px 14px}
+.kpi b{font:800 22px "Red Hat Display",system-ui,sans-serif;display:block;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--mut)}
+.temas{display:grid;gap:9px}
+.trow{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 4.5em;gap:12px;align-items:center;font-size:14px}
+.trow .t{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.trow .t i{display:block;height:100%;background:var(--pri)}
+.trow em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rv{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:10px}
+.rv.ok{border-left:5px solid var(--ok)}.rv.no{border-left:5px solid var(--bad)}
+.rv h4{margin:0 0 6px;font-size:15px}
+.rv p{margin:4px 0;font-size:15px}
+.pill{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;margin-left:6px}
+.pill.ok{background:var(--okS);color:var(--ok)}.pill.no{background:var(--badS);color:var(--bad)}
+.filt{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.filt button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;min-height:40px;font-size:14px}
+.filt button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+@media(max-width:600px){.score{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.kpi{justify-content:center}.trow{grid-template-columns:minmax(0,1fr) 4.5em}.trow .t{grid-column:1/-1;grid-row:2}}
+</style>
+<section id="vRes" class="res hid"></section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(5,12,25,.55);display:grid;place-items:center;padding:16px;z-index:9}
+.ov .card{max-width:460px;width:100%}
+.ov h3{font-size:22px;margin-bottom:8px}
+</style>
+<div class="ov hid" id="ov"><div class="card" role="dialog" aria-modal="true" aria-labelledby="ovT">
+ <h3 id="ovT">Finalizar avaliação?</h3><p id="ovM"></p>
+ <div class="nav"><button class="btn sec" id="ovN">Voltar à prova</button><button class="btn" id="ovY">Finalizar e ver resultado</button></div>
+</div></div>
+
+<script>
+{
+const Q=[{"tema": "Máquina Analítica", "ctx": "A Midiateca da unidade está montando uma exposição sobre a história da computação e pediu à sua turma de Técnico em Redes que produza um painel sobre os precursores do computador. Um dos itens é uma máquina mecânica do século XIX, programável por cartões perfurados.", "cmd": "Quem idealizou a Máquina Analítica?", "alts": ["Alan Turing, matemático britânico do século XX.", "Charles Babbage (1792–1871), matemático inglês.", "John von Neumann, criador da arquitetura de programa armazenado.", "Blaise Pascal, inventor da calculadora mecânica Pascalina."], "c": 1, "jus": "A Máquina Analítica foi projetada por Charles Babbage, matemático inglês, no século XIX."}, {"tema": "Máquina Analítica", "ctx": "Ao revisar o texto do painel da exposição, o pedagogo da unidade pediu que a turma descrevesse corretamente por que a Máquina Analítica é importante para a história da computação.", "cmd": "Qual afirmação descreve corretamente a Máquina Analítica?", "alts": ["Foi o primeiro computador eletrônico, construído com cerca de 17 mil válvulas.", "Foi lançada comercialmente pela IBM e vendida para empresas e universidades.", "Era uma máquina mecânica programável por cartões perfurados que não chegou a ser concluída, mas é considerada precursora do computador.", "Foi o primeiro computador a utilizar transistores e circuitos integrados."], "c": 2, "jus": "Era mecânica, usava cartões perfurados e não foi concluída; ainda assim é precursora do computador moderno. O ENIAC é que usava válvulas."}, {"tema": "Gerações da Computação", "ctx": "Em uma visita técnica a um museu de tecnologia, o guia apresenta o ENIAC (1946): uma máquina que ocupava salas inteiras, usava cerca de 17 mil válvulas eletrônicas e era programada por cabos e painéis.", "cmd": "A qual geração da computação pertence o ENIAC?", "alts": ["1ª geração (1945–1955) – válvulas eletrônicas.", "2ª geração (1956–1965) – transistores.", "3ª geração (1966–1980) – circuitos integrados.", "4ª geração (1981–1990) – microprocessadores."], "c": 0, "jus": "A 1ª geração é marcada pelas válvulas eletrônicas, que funcionavam como chaves liga/desliga; o ENIAC é seu principal exemplo."}, {"tema": "Gerações da Computação", "ctx": "Um técnico veterano conta à equipe que, no início da carreira, os programas eram entregues em cartões perfurados e executados um após o outro (sistemas em lote/batch), em computadores menores e mais confiáveis que os de válvula.", "cmd": "O componente que substituiu a válvula e caracteriza essa geração é o:", "alts": ["Microprocessador.", "Circuito integrado.", "Chip de memória flash.", "Transistor."], "c": 3, "jus": "Na 2ª geração (1956–1965), o transistor substituiu a válvula, tornando os computadores menores e mais confiáveis; surgem os sistemas em lote."}, {"tema": "Gerações da Computação", "ctx": "Ao estudar a evolução dos sistemas operacionais, você encontra a seguinte descrição: “vários transistores reunidos em um único chip de silício permitiram mainframes mais baratos, capazes de manter vários programas na memória dividindo o processador (multiprogramação)”.", "cmd": "Essa descrição corresponde a qual geração?", "alts": ["1ª geração.", "2ª geração.", "3ª geração.", "5ª geração."], "c": 2, "jus": "A 3ª geração (1966–1980) é a dos circuitos integrados e da multiprogramação."}, {"tema": "Gerações da Computação", "ctx": "Um cliente pergunta quando o computador “chegou às casas e aos escritórios”. Você explica que isso ocorreu quando toda a CPU passou a caber em um único chip, com exemplos como o IBM PC (1981) e o Macintosh (1984).", "cmd": "Qual tecnologia marca essa 4ª geração?", "alts": ["Válvula eletrônica.", "Microprocessador.", "Computação em nuvem.", "Cartão perfurado."], "c": 1, "jus": "A 4ª geração (1981–1990) é marcada pelo microprocessador — a CPU inteira em um só chip —, que viabilizou os computadores pessoais."}, {"tema": "Gerações da Computação", "ctx": "A empresa em que você faz estágio migrou seus arquivos para um data center na internet, usa ferramentas de inteligência artificial para analisar grandes volumes de dados de vendas e treina modelos de machine learning.", "cmd": "Esse cenário é típico de qual geração da computação?", "alts": ["3ª geração – circuitos integrados e mainframes.", "4ª geração – computadores pessoais.", "5ª geração – apenas notebooks e redes Wi-Fi.", "6ª geração (2011–atual) – IA, Big Data e computação em nuvem."], "c": 3, "jus": "Computação em nuvem, Big Data, IA e machine learning caracterizam a 6ª geração (2011–atual)."}, {"tema": "Hardware", "ctx": "Você é técnico de suporte na empresa fictícia ConectaRio Soluções. Ao abrir um chamado, o gerente pede que você liste apenas os itens de HARDWARE do setor para cotação de peças de reposição.", "cmd": "Qual alternativa contém somente hardware?", "alts": ["Placa-mãe, SSD, switch e cabo de rede.", "Windows, placa-mãe, roteador e navegador.", "Firmware do roteador, memória RAM e Linux.", "Processador, pacote Office, monitor e antivírus."], "c": 0, "jus": "Hardware é a parte física, que pode ser tocada. Placa-mãe, SSD, switch e cabo são físicos; Windows, navegador, firmware, Office e antivírus são software."}, {"tema": "Hardware", "ctx": "Um computador do laboratório não liga e, após o diagnóstico, você conclui que a falha é de hardware.", "cmd": "Considerando as características do hardware, qual é a solução típica para esse tipo de falha?", "alts": ["Reinstalar o sistema operacional.", "Atualizar o navegador e o antivírus.", "Reparar ou trocar a peça física defeituosa.", "Executar o comando ping para corrigir o defeito."], "c": 2, "jus": "Falhas de hardware (parte física) são resolvidas com reparo ou troca da peça; atualização e reinstalação são soluções para software."}, {"tema": "Software", "ctx": "Durante a integração de novos colaboradores, você precisa explicar com suas palavras o que é software.", "cmd": "Qual definição está correta?", "alts": ["É a parte física do computador, que pode ser tocada.", "É a parte lógica: programas e sistemas que executam sobre o hardware.", "É qualquer cabo ou conector usado em redes.", "É exclusivamente o sistema operacional instalado no computador."], "c": 1, "jus": "Software é a parte lógica — programas e sistemas que executam sobre o hardware. Inclui SO, aplicativos e ferramentas, não apenas o SO."}, {"tema": "Software", "ctx": "Ao configurar um roteador de um cliente, você atualiza o firmware do equipamento e, em seguida, usa a ferramenta ping para testar a conectividade.", "cmd": "O firmware e o ping são classificados como:", "alts": ["Software, pois são parte lógica (programas).", "Hardware, pois estão gravados no roteador.", "Dispositivos de entrada.", "Dispositivos de saída."], "c": 0, "jus": "Firmware e ferramentas como o ping são programas, portanto software, ainda que o firmware fique gravado em um chip do equipamento."}, {"tema": "Sistema Operacional", "ctx": "Um aluno novo pergunta: “Se eu já tenho o computador, por que preciso de Windows ou Linux?”", "cmd": "Qual resposta define corretamente o sistema operacional?", "alts": ["É um aplicativo de escritório usado para criar textos e planilhas.", "É um componente físico instalado na placa-mãe.", "É o programa que gerencia o hardware e atua como intermediário entre o usuário e a máquina.", "É um tipo de vírus que controla o computador."], "c": 2, "jus": "O SO é o programa que gerencia o hardware e funciona como intermediário (intérprete) entre usuário e hardware (Silberschatz et al.)."}, {"tema": "Sistema Operacional", "ctx": "Em um servidor da empresa, vários programas rodam ao mesmo tempo e todos precisam de processador, memória, armazenamento e acesso à rede. O usuário administra o servidor por janelas e, às vezes, por linha de comando.", "cmd": "Quais são as duas funções do sistema operacional evidenciadas nesse cenário?", "alts": ["Gerenciar os recursos entre os programas e oferecer uma interface (GUI ou CLI).", "Converter energia elétrica e resfriar o processador.", "Armazenar dados permanentemente e imprimir documentos.", "Criar planilhas e editar fotos."], "c": 0, "jus": "O SO distribui processador, memória, armazenamento e rede entre os programas e oferece interface gráfica (GUI) ou por comandos (CLI)."}, {"tema": "Sistema Operacional", "ctx": "No inventário de software da ConectaRio Soluções, você precisa separar o que é sistema operacional do que é aplicativo.", "cmd": "Qual alternativa contém somente sistemas operacionais?", "alts": ["Windows, Word, Linux e Chrome.", "Android, Excel, macOS e Firefox.", "Ubuntu, Photoshop, iOS e Teams.", "Windows, Linux, macOS, Android e iOS."], "c": 3, "jus": "Windows, Linux, macOS, Android e iOS são sistemas operacionais; Word, Chrome, Excel, Firefox, Photoshop e Teams são aplicativos."}, {"tema": "Dispositivos de Entrada", "ctx": "Para montar uma estação de videoconferência, o setor comprou teclado, mouse, microfone e webcam.", "cmd": "Esses periféricos são classificados como dispositivos de:", "alts": ["Saída, pois mostram informações ao usuário.", "Entrada, pois enviam dados de fora para dentro do computador.", "Entrada e saída, pois enviam e recebem dados.", "Armazenamento, pois guardam dados permanentemente."], "c": 1, "jus": "Teclado, mouse, microfone e webcam enviam dados para o computador: são dispositivos de entrada."}, {"tema": "Dispositivos de Entrada", "ctx": "Na atividade prática do laboratório, sua dupla precisa representar em um diagrama o sentido do fluxo de dados de um scanner.", "cmd": "Qual é o sentido correto do fluxo em um dispositivo de entrada?", "alts": ["Usuário → dispositivo → computador.", "Computador → dispositivo → usuário.", "Computador → dispositivo → computador.", "Os dados não têm sentido definido."], "c": 0, "jus": "Nos dispositivos de entrada, os dados vão do usuário para o dispositivo e daí para o computador."}, {"tema": "Dispositivos de Saída", "ctx": "A coordenação pediu a lista de periféricos que apenas recebem dados do computador e os apresentam ao usuário.", "cmd": "Qual alternativa contém somente dispositivos de saída?", "alts": ["Teclado, mouse e scanner.", "Pen drive, SSD externo e tela touch.", "Monitor, impressora, caixa de som e projetor.", "Microfone, webcam e leitor de código de barras."], "c": 2, "jus": "Monitor, impressora, caixa de som e projetor recebem dados do computador e os mostram ao usuário: são de saída."}, {"tema": "Dispositivos de Saída", "ctx": "Durante uma apresentação de projeto voltado para a indústria, o instrutor conecta um projetor ao notebook para exibir os slides à plateia.", "cmd": "Por que o projetor é um dispositivo de saída?", "alts": ["Porque envia dados do usuário para o computador.", "Porque armazena os slides permanentemente.", "Porque processa as instruções do programa de apresentação.", "Porque recebe dados do computador e os mostra ao usuário (computador → dispositivo → usuário)."], "c": 3, "jus": "Dispositivos de saída recebem dados do computador e os apresentam ao usuário."}, {"tema": "Dispositivos de Entrada e Saída", "ctx": "No laboratório, você encontra pen drive, HD externo, impressora multifuncional e um monitor com tela touch.", "cmd": "Como esses dispositivos são classificados?", "alts": ["Somente entrada.", "Entrada e saída (E/S), pois enviam e recebem dados nos dois sentidos.", "Somente saída.", "Não são periféricos, pois não se conectam à placa-mãe."], "c": 1, "jus": "Pen drive, HD/SSD externo, multifuncional (imprime e digitaliza) e tela touch (exibe e recebe toques) trabalham nos dois sentidos: E/S."}, {"tema": "Dispositivos de Entrada e Saída", "ctx": "Como futuro técnico em redes, você instala uma placa de rede em um computador para conectá-lo ao switch do setor.", "cmd": "Como a placa de rede é classificada e por quê?", "alts": ["Entrada, pois só recebe pacotes.", "Saída, pois só envia pacotes.", "Entrada e saída, pois envia e recebe dados pela rede.", "Software, pois depende de driver."], "c": 2, "jus": "A placa de rede envia e recebe dados, portanto é um dispositivo de E/S. O driver é software, mas a placa é hardware."}, {"tema": "Software Livre e Não Livre", "ctx": "A escola avalia adotar software livre nos laboratórios e pediu que você explicasse o conceito à equipe pedagógica.", "cmd": "Qual definição de software livre está correta?", "alts": ["Software que dá ao usuário liberdade para executar, copiar, distribuir, estudar, modificar e aprimorar o programa.", "Qualquer software que possa ser baixado gratuitamente da internet.", "Software cujo código é secreto e controlado pelo fabricante.", "Software que funciona sem sistema operacional."], "c": 0, "jus": "Software livre garante as liberdades de executar, copiar, distribuir, estudar, modificar e aprimorar. “Gratuito” não é o mesmo que “livre”."}, {"tema": "Software Livre e Não Livre", "ctx": "Para reaproveitar computadores antigos do laboratório, o coordenador quer um sistema operacional livre.", "cmd": "Qual opção atende a esse requisito?", "alts": ["Windows 11.", "macOS.", "Windows Server 2025.", "Ubuntu (distribuição Linux)."], "c": 3, "jus": "As distribuições Linux, como o Ubuntu, são software livre; Windows, Windows Server e macOS são proprietários (não livres)."}, {"tema": "Software Livre e Não Livre", "ctx": "Um colega afirma: “Se um programa é gratuito, ele é software livre; e o Windows é livre porque vem instalado no computador”.", "cmd": "Qual análise está correta?", "alts": ["O colega está certo: gratuito e livre são sinônimos.", "O colega está errado: software livre se refere às liberdades de uso, estudo, modificação e distribuição; o Windows é proprietário, com uso e código controlados pelo fabricante.", "O colega está certo apenas sobre o Windows.", "Software não livre é aquele que não pode ser instalado em computadores de empresas."], "c": 1, "jus": "“Livre” refere-se a liberdades, não a preço. O Windows é software não livre (proprietário)."}, {"tema": "Placa-Mãe", "ctx": "Ao desmontar um computador na aula prática, o instrutor aponta a placa principal na qual se conectam processador, memória RAM, SSD, fonte e placas de expansão.", "cmd": "Qual é a função da placa-mãe?", "alts": ["Converter a corrente alternada da tomada em corrente contínua.", "Armazenar permanentemente os arquivos do usuário.", "Interligar todos os componentes do computador, permitindo que se comuniquem e recebam energia.", "Resfriar o processador."], "c": 2, "jus": "A placa-mãe é a placa principal: interliga e permite a comunicação entre todos os componentes, distribuindo também a energia vinda da fonte."}, {"tema": "Placa-Mãe", "ctx": "Um cliente comprou um processador novo para fazer upgrade, mas ele não encaixou no computador.", "cmd": "Qual característica da placa-mãe deveria ter sido verificada antes da compra?", "alts": ["A cor da placa-mãe.", "A compatibilidade do soquete (socket) e do chipset da placa-mãe com o processador.", "A quantidade de portas USB do gabinete.", "A potência das caixas de som."], "c": 1, "jus": "O processador precisa ser compatível com o soquete e com o chipset da placa-mãe; caso contrário, não encaixa ou não funciona."}, {"tema": "Placa-Mãe", "ctx": "Na atividade de reconhecimento de hardware, sua dupla precisa indicar onde ficam o soquete do processador, os slots de memória RAM, os slots PCI Express e os conectores SATA/M.2.", "cmd": "Todos esses encaixes ficam localizados:", "alts": ["Na fonte ATX.", "No cooler do processador.", "No monitor.", "Na placa-mãe."], "c": 3, "jus": "Soquete, slots de RAM, PCIe e conectores SATA/M.2 fazem parte da placa-mãe, que integra todos os componentes."}, {"tema": "Placa-Mãe", "ctx": "Um cliente da ConectaRio Soluções quer um computador simples para o setor administrativo, sem placa de vídeo, placa de som ou placa de rede extras. Você indica uma placa-mãe que já traz esses recursos integrados (onboard).", "cmd": "O que significa dizer que uma placa-mãe possui recursos onboard?", "alts": ["Que ela só funciona conectada à internet.", "Que recursos como vídeo, áudio e rede já vêm integrados à própria placa-mãe, dispensando placas de expansão para essas funções.", "Que ela não possui soquete para processador.", "Que ela dispensa o uso de memória RAM."], "c": 1, "jus": "Recursos onboard são integrados à placa-mãe. Quando é preciso mais desempenho, usam-se placas offboard nos slots de expansão."}, {"tema": "Memória RAM", "ctx": "Ao explicar a um usuário por que o computador precisa de memória RAM além do SSD, você descreve a função desse componente.", "cmd": "Qual é a função da memória RAM?", "alts": ["Guardar permanentemente os arquivos, mesmo com o computador desligado.", "Armazenar temporariamente os dados e programas em uso, para acesso rápido pelo processador.", "Manter a data e a hora do sistema com o computador desligado.", "Fornecer energia aos componentes."], "c": 1, "jus": "A RAM é a memória principal, de acesso rápido, que guarda temporariamente os dados e programas em execução para o processador."}, {"tema": "Memória RAM", "ctx": "Durante uma queda de energia, um funcionário perdeu o relatório que estava digitando e ainda não havia salvo. Ele pergunta por que o texto sumiu.", "cmd": "Qual explicação técnica está correta?", "alts": ["A RAM é volátil: perde seu conteúdo quando a energia é cortada; o que não foi salvo no armazenamento é perdido.", "O SSD apagou o arquivo automaticamente.", "A bateria CMOS descarregou e apagou o documento.", "O cooler parou e apagou os dados."], "c": 0, "jus": "A RAM é volátil. Apenas o que foi gravado no armazenamento (HD/SSD) permanece após o desligamento."}, {"tema": "Memória RAM", "ctx": "Um computador da recepção fica muito lento quando vários programas e abas do navegador estão abertos. O Gerenciador de Tarefas mostra o uso de memória perto de 100%.", "cmd": "Qual ação de hardware é mais indicada para resolver o problema?", "alts": ["Trocar o mouse e o teclado.", "Substituir a bateria CMOS.", "Aumentar a quantidade de memória RAM.", "Trocar o monitor por um maior."], "c": 2, "jus": "Com a RAM esgotada, o sistema passa a usar o disco como memória virtual, o que é lento. Ampliar a RAM resolve o gargalo."}, {"tema": "Memória RAM", "ctx": "Para fazer o upgrade de memória de um computador, o estagiário comprou um pente de memória RAM, mas ele não encaixou no slot da placa-mãe.", "cmd": "O que deveria ter sido verificado antes da compra?", "alts": ["A marca do monitor.", "A capacidade do SSD.", "A velocidade da internet.", "O tipo de memória suportado pela placa-mãe (ex.: DDR4 ou DDR5), pois pentes de tipos diferentes não são compatíveis."], "c": 3, "jus": "Cada placa-mãe suporta um tipo específico de memória (DDR3, DDR4, DDR5…). Esses tipos têm encaixes diferentes e não são intercambiáveis."}, {"tema": "Processador (CPU)", "ctx": "Na aula, o instrutor compara o computador ao corpo humano e diz que um componente é o “cérebro” da máquina.", "cmd": "Qual é a função do processador (CPU)?", "alts": ["Converter a energia da tomada.", "Executar as instruções dos programas e processar os dados, realizando cálculos e controlando as operações.", "Guardar os arquivos permanentemente.", "Exibir as imagens para o usuário."], "c": 1, "jus": "A CPU busca, decodifica e executa as instruções dos programas, processando os dados."}, {"tema": "Processador (CPU)", "ctx": "Ao comparar dois processadores da mesma família para um orçamento, o cliente pergunta o que significa um processador de 3,5 GHz.", "cmd": "Qual explicação está correta?", "alts": ["É a frequência de operação (clock): indica quantos ciclos o processador realiza por segundo; em processadores da mesma família, frequência maior significa mais instruções executadas por segundo.", "É a quantidade de memória RAM instalada no processador.", "É a capacidade de armazenamento do processador.", "É a potência elétrica consumida pelo processador."], "c": 0, "jus": "GHz mede a frequência (clock), ou seja, bilhões de ciclos por segundo. Na mesma arquitetura, clock maior significa mais processamento por segundo."}, {"tema": "Processador (CPU)", "ctx": "Um cliente da área de edição de vídeo quer um processador que execute várias tarefas ao mesmo tempo com melhor desempenho e pergunta o que significa “processador de 8 núcleos”.", "cmd": "Qual explicação está correta?", "alts": ["O processador ocupa 8 slots da placa-mãe.", "O processador tem 8 GB de memória RAM interna.", "O processador possui 8 unidades de processamento capazes de executar tarefas em paralelo.", "O processador precisa de 8 coolers."], "c": 2, "jus": "Cada núcleo é uma unidade de processamento; mais núcleos permitem executar mais tarefas simultaneamente."}, {"tema": "Processador (CPU)", "ctx": "Um aluno pergunta por que o processador precisa da memória RAM para executar um programa que está gravado no SSD.", "cmd": "Qual explicação descreve corretamente a relação entre processador e memória RAM?", "alts": ["O processador grava os arquivos permanentemente na RAM.", "A RAM substitui o processador quando ele está sobrecarregado.", "O programa é carregado do SSD para a RAM, e o processador busca na RAM as instruções e os dados de que precisa para executá-lo.", "O processador e a RAM funcionam de forma independente, sem trocar dados."], "c": 2, "jus": "O processador trabalha com dados e instruções carregados na RAM, que é muito mais rápida que o SSD. Por isso o programa é carregado na memória antes de ser executado."}, {"tema": "Fonte ATX", "ctx": "Na bancada de manutenção, você explica ao estagiário por que os componentes do computador não podem ser ligados diretamente na tomada.", "cmd": "Qual é a função da fonte ATX?", "alts": ["Converter a corrente alternada (AC) da tomada em corrente contínua (DC) e distribuir a energia para a placa-mãe e os demais componentes.", "Processar os dados do sistema operacional.", "Armazenar os arquivos do usuário.", "Controlar a comunicação entre o processador e os periféricos."], "c": 0, "jus": "A fonte ATX converte a corrente alternada da tomada em corrente contínua e alimenta a placa-mãe, o processador, os discos e as placas."}, {"tema": "Fonte ATX", "ctx": "Depois que uma placa de vídeo potente foi instalada em um computador, ele começou a reiniciar sozinho sempre que executa programas pesados. Os demais componentes foram testados e estão funcionando.", "cmd": "Qual é a causa mais provável e a ação correta?", "alts": ["A memória RAM é volátil; deve-se desativá-la.", "O sistema operacional é livre; deve-se trocá-lo por um proprietário.", "O monitor é pequeno; deve-se trocá-lo por um maior.", "A fonte não tem potência (W) suficiente para todos os componentes; deve-se trocá-la por uma fonte de potência adequada e de qualidade."], "c": 3, "jus": "Componentes novos aumentam o consumo de energia. Uma fonte com potência insuficiente provoca reinicializações e instabilidade quando o computador está sob carga."}, {"tema": "Cooler do Processador", "ctx": "Um técnico novato pergunta por que o processador tem um bloco de metal com ventoinha preso sobre ele.", "cmd": "Qual é a função do cooler do processador?", "alts": ["Fornecer energia ao processador.", "Dissipar o calor gerado pelo processador, evitando superaquecimento.", "Aumentar a memória do processador.", "Conectar o processador à rede."], "c": 1, "jus": "O cooler (dissipador + ventoinha) retira o calor do processador e o transfere para o ar, mantendo a temperatura em níveis seguros."}, {"tema": "Bateria CMOS", "ctx": "Um usuário relata que, sempre que o computador fica desligado da tomada, a data e a hora voltam para um ano antigo e as configurações do BIOS se perdem.", "cmd": "Qual é a causa mais provável e a solução?", "alts": ["Bateria CMOS descarregada; substituir a bateria.", "Memória RAM com defeito; aumentar a RAM.", "Cooler sujo; limpar o cooler.", "Fonte com potência baixa; trocar por uma fonte maior."], "c": 0, "jus": "Data/hora e configurações do BIOS perdidas a cada desligamento indicam bateria CMOS fraca; a troca resolve."}, {"tema": "Chipset", "ctx": "Ao analisar a especificação de uma placa-mãe para um servidor, você observa que o modelo do chipset define quantas portas USB, SATA e linhas PCIe estão disponíveis.", "cmd": "Qual é a função do chipset?", "alts": ["Converter energia elétrica para os componentes.", "Controlar a comunicação e o fluxo de dados entre o processador, a memória e os demais componentes e periféricos da placa-mãe.", "Resfriar a placa-mãe.", "Armazenar o sistema operacional."], "c": 1, "jus": "O chipset é o conjunto de circuitos da placa-mãe que gerencia a comunicação entre CPU, memória, armazenamento, USB, PCIe etc., definindo os recursos da placa."}];
+const L="ABCD",K="ec-revisao-v2",$=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+let S={nome:"",ans:Array(40).fill(null),rev:Array(40).fill(false),cur:0,t0:0,done:false,t1:0};
+try{const s=JSON.parse(localStorage.getItem(K)||"null");if(s&&s.ans&&s.ans.length===40)S=s}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const fmt=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/3600)).padStart(2,"0")+":"+String(Math.floor(s/60)%60).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+const show=v=>{["vIntro","vExam","vRes"].forEach(x=>$(x).classList.toggle("hid",x!==v));window.scrollTo(0,0)};
+const nAns=()=>S.ans.filter(a=>a!==null).length;
+function meta(){
+ if(!S.t0){$("meta").innerHTML="";$("bar").style.width="0";return}
+ const el=(S.done?S.t1:Date.now())-S.t0;
+ $("meta").innerHTML=`<span>${esc(S.nome)}</span><span>Respondidos <b>${nAns()}/40</b></span><span>Tempo <b>${fmt(el)}</b></span>`;
+ $("bar").style.width=(nAns()/40*100)+"%";
+}
+function grid(){
+ $("grid").innerHTML=Q.map((q,i)=>`<button type="button" data-i="${i}" class="${S.ans[i]!==null?"ans":""} ${S.rev[i]?"rev":""} ${i===S.cur?"cur":""}" aria-label="Item ${i+1}">${String(i+1).padStart(2,"0")}</button>`).join("");
+}
+function item(){
+ const i=S.cur,q=Q[i];
+ $("item").innerHTML=`<div class="ihead"><h2>Item ${String(i+1).padStart(2,"0")} <span style="font-size:.6em;color:var(--mut);font-weight:600">de 40</span></h2><span class="tag">${esc(q.tema)}</span></div>
+ <div class="ctx"><b>Contexto</b>${esc(q.ctx)}</div>
+ <p class="cmd">${esc(q.cmd)}</p>
+ <div class="alts" role="radiogroup" aria-label="Alternativas">${q.alts.map((a,j)=>`<label class="alt ${S.ans[i]===j?"on":""}"><input type="radio" name="a" value="${j}" ${S.ans[i]===j?"checked":""}><span class="l">${L[j]}</span><span>${esc(a)}</span></label>`).join("")}</div>
+ <div class="nav"><button class="btn sec" id="bPrev" ${i===0?"disabled":""}>← Anterior</button><button class="btn sec mk ${S.rev[i]?"on":""}" id="bMk">${S.rev[i]?"Marcado para revisão":"Marcar para revisão"}</button><span class="sp"></span>${i<39?`<button class="btn" id="bNext">Próximo →</button>`:`<button class="btn acc" id="bFin2">Finalizar</button>`}</div>`;
+ grid();meta();
+}
+function go(i){S.cur=Math.max(0,Math.min(39,i));save();item();$("item").scrollIntoView({block:"start",behavior:"smooth"})}
+$("item").addEventListener("change",e=>{if(e.target.name==="a"){S.ans[S.cur]=+e.target.value;save();item()}});
+$("item").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.id==="bPrev")go(S.cur-1);else if(b.id==="bNext")go(S.cur+1);else if(b.id==="bMk"){S.rev[S.cur]=!S.rev[S.cur];save();item()}else if(b.id==="bFin2")ask()});
+$("grid").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(+b.dataset.i)});
+document.addEventListener("keydown",e=>{if($("vExam").classList.contains("hid")||!$("ov").classList.contains("hid")||e.target.tagName==="INPUT"&&e.target.type==="text")return;
+ const k=e.key.toUpperCase();if(L.includes(k)&&k.length===1){S.ans[S.cur]=L.indexOf(k);save();item()}else if(e.key==="ArrowRight")go(S.cur+1);else if(e.key==="ArrowLeft")go(S.cur-1)});
+function ask(){
+ const f=40-nAns(),r=S.rev.filter(Boolean).length;
+ $("ovM").textContent=(f?`Você ainda tem ${f} item(ns) sem resposta, que serão contados como errados. `:"Todos os itens foram respondidos. ")+(r?`Há ${r} item(ns) marcado(s) para revisão. `:"")+"Depois de finalizar, não será possível alterar as respostas.";
+ $("ov").classList.remove("hid");$("ovN").focus();
+}
+$("bFin").addEventListener("click",ask);
+$("ovN").addEventListener("click",()=>$("ov").classList.add("hid"));
+$("ovY").addEventListener("click",()=>{S.done=true;S.t1=Date.now();save();$("ov").classList.add("hid");result()});
+let filt="todos";
+function result(){
+ const ok=Q.map((q,i)=>S.ans[i]===q.c),n=ok.filter(Boolean).length,p=Math.round(n/40*1000)/10,pts=(n*2.5).toLocaleString("pt-BR",{minimumFractionDigits:1});
+ const c=p>=70?"var(--ok)":p>=50?"var(--acc)":"var(--bad)";
+ const msg=p>=90?"Excelente domínio dos conteúdos!":p>=70?"Bom desempenho. Revise os itens que errou.":p>=50?"Desempenho regular. Reforce os temas com menor acerto.":"Revise os conteúdos com atenção antes da prova.";
+ const temas=[...new Set(Q.map(q=>q.tema))].map(t=>{const ix=Q.map((q,i)=>i).filter(i=>Q[i].tema===t);const a=ix.filter(i=>ok[i]).length;return{t,a,n:ix.length}});
+ const pct=p.toLocaleString("pt-BR");
+ const list=Q.map((q,i)=>({q,i})).filter(({i})=>filt==="todos"||(filt==="erros"?!ok[i]:ok[i]));
+ $("vRes").innerHTML=`<div class="card score"><div class="ring" style="--p:${p};--c:${c}"><div><div><b>${pct}%</b><br><span>de acerto</span></div></div></div>
+ <div><p style="margin:0 0 6px;color:var(--mut)">${esc(S.nome)}</p><h1>Sua nota: ${pct}%</h1><p class="lead" style="margin:8px 0 0">${msg}</p>
+ <div class="kpi"><div><b>${n}/40</b><span>acertos</span></div><div><b>${pts}</b><span>pontos de 100</span></div><div><b>${40-n-S.ans.filter(a=>a===null).length}</b><span>erros</span></div><div><b>${S.ans.filter(a=>a===null).length}</b><span>em branco</span></div><div><b>${fmt(S.t1-S.t0)}</b><span>tempo</span></div></div>
+ <div class="nav" style="margin-top:4px"><button class="btn" id="bCopy">Copiar resultado</button><button class="btn sec" id="bNew">Nova tentativa</button><span id="cpMsg" style="font-size:14px;color:var(--mut)"></span></div></div></div>
+ <div class="card"><h2 style="font-size:22px;margin-bottom:14px">Desempenho por tema</h2><div class="temas">${temas.map(x=>`<div class="trow"><span>${esc(x.t)}</span><div class="t"><i style="width:${x.a/x.n*100}%"></i></div><em>${x.a}/${x.n}</em></div>`).join("")}</div></div>
+ <div class="card"><h2 style="font-size:22px">Gabarito comentado</h2><div class="filt">${[["todos","Todos"],["erros","Só erros e brancos"],["acertos","Só acertos"]].map(([k,l])=>`<button data-f="${k}" class="${filt===k?"on":""}">${l}</button>`).join("")}</div>
+ ${list.length?list.map(({q,i})=>`<div class="rv ${ok[i]?"ok":"no"}"><h4>Item ${String(i+1).padStart(2,"0")} • ${esc(q.tema)}<span class="pill ${ok[i]?"ok":"no"}">${ok[i]?"Acertou":S.ans[i]===null?"Em branco":"Errou"}</span></h4><p>${esc(q.cmd)}</p><p><b>Sua resposta:</b> ${S.ans[i]===null?"—":L[S.ans[i]]+") "+esc(q.alts[S.ans[i]])}</p>${ok[i]?"":`<p><b>Resposta correta:</b> ${L[q.c]}) ${esc(q.alts[q.c])}</p>`}<p style="color:var(--mut)">${esc(q.jus)}</p></div>`).join(""):`<p style="color:var(--mut)">Nenhum item neste filtro.</p>`}</div>`;
+ $("bCopy").onclick=()=>{const t=`Avaliação de Revisão – Estruturas de Computadores\nAluno(a): ${S.nome}\nAcertos: ${n}/40\nNota: ${pts} pontos\nPercentual: ${pct}%\nTempo: ${fmt(S.t1-S.t0)}`;
+  navigator.clipboard.writeText(t).then(()=>$("cpMsg").textContent="Resultado copiado.",()=>$("cpMsg").textContent="Não foi possível copiar.")};
+ $("bNew").onclick=()=>{S={nome:S.nome,ans:Array(40).fill(null),rev:Array(40).fill(false),cur:0,t0:Date.now(),done:false,t1:0};filt="todos";save();show("vExam");item()};
+ $("vRes").querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{filt=b.dataset.f;result()});
+ meta();show("vRes");
+}
+$("fStart").addEventListener("submit",e=>{e.preventDefault();const n=$("nome").value.trim();
+ if(!n){$("err").textContent="Preencha seu nome para iniciar.";return}
+ S.nome=n;S.t0=Date.now();S.cur=0;save();show("vExam");item()});
+setInterval(()=>{if(S.t0&&!S.done)meta()},1000);
+if(S.done)result();else if(S.t0){show("vExam");item()}
+}
+</script>
+</body>
+</html>
